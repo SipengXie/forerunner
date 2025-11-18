@@ -1,5 +1,5 @@
-// Copyright (c) 2021 Microsoft Corporation. 
- // Licensed under the GNU General Public License v3.0.
+// Copyright (c) 2021 Microsoft Corporation.
+// Licensed under the GNU General Public License v3.0.
 
 // Copyright 2015 The go-ethereum Authors
 // This file is part of the go-ethereum library.
@@ -720,17 +720,17 @@ func opCreate(pc *uint64, interpreter *EVMInterpreter, contract *Contract, memor
 	// ignore this error and pretend the operation was successful.
 	if interpreter.evm.chainRules.IsHomestead && suberr == ErrCodeStoreOutOfGas {
 		if needRT {
-			rt.TraceCreateReturn(true, suberr==errExecutionReverted)
+			rt.TraceCreateReturn(true, suberr == errExecutionReverted)
 		}
 		stack.push(interpreter.intPool.getZero())
 	} else if suberr != nil && suberr != ErrCodeStoreOutOfGas {
 		if needRT {
-			rt.TraceCreateReturn(true, suberr==errExecutionReverted)
+			rt.TraceCreateReturn(true, suberr == errExecutionReverted)
 		}
 		stack.push(interpreter.intPool.getZero())
 	} else {
 		if needRT {
-			rt.TraceCreateReturn(false, suberr==errExecutionReverted)
+			rt.TraceCreateReturn(false, suberr == errExecutionReverted)
 		}
 		stack.push(interpreter.intPool.get().SetBytes(addr.Bytes()))
 	}
@@ -763,12 +763,12 @@ func opCreate2(pc *uint64, interpreter *EVMInterpreter, contract *Contract, memo
 	// Push item on the stack based on the returned error.
 	if suberr != nil {
 		if needRT {
-			rt.TraceCreateReturn(true, suberr==errExecutionReverted)
+			rt.TraceCreateReturn(true, suberr == errExecutionReverted)
 		}
 		stack.push(interpreter.intPool.getZero())
 	} else {
 		if needRT {
-			rt.TraceCreateReturn(false, suberr==errExecutionReverted)
+			rt.TraceCreateReturn(false, suberr == errExecutionReverted)
 		}
 		stack.push(interpreter.intPool.get().SetBytes(addr.Bytes()))
 	}
@@ -800,7 +800,7 @@ func opCall(pc *uint64, interpreter *EVMInterpreter, contract *Contract, memory 
 	rt := interpreter.evm.RTracer
 	needRT := NeedRT(rt)
 	if needRT {
-		rt.TraceCallReturn(err != nil, err == errExecutionReverted, len(ret)==0)
+		rt.TraceCallReturn(err != nil, err == errExecutionReverted, len(ret) == 0)
 	}
 
 	if err != nil {
@@ -836,7 +836,7 @@ func opCallCode(pc *uint64, interpreter *EVMInterpreter, contract *Contract, mem
 	rt := interpreter.evm.RTracer
 	needRT := NeedRT(rt)
 	if needRT {
-		rt.TraceCallReturn(err != nil, err == errExecutionReverted, len(ret)==0)
+		rt.TraceCallReturn(err != nil, err == errExecutionReverted, len(ret) == 0)
 	}
 
 	if err != nil {
@@ -868,7 +868,7 @@ func opDelegateCall(pc *uint64, interpreter *EVMInterpreter, contract *Contract,
 	rt := interpreter.evm.RTracer
 	needRT := NeedRT(rt)
 	if needRT {
-		rt.TraceCallReturn(err != nil, err == errExecutionReverted, len(ret)==0)
+		rt.TraceCallReturn(err != nil, err == errExecutionReverted, len(ret) == 0)
 	}
 
 	if err != nil {
@@ -900,7 +900,7 @@ func opStaticCall(pc *uint64, interpreter *EVMInterpreter, contract *Contract, m
 	rt := interpreter.evm.RTracer
 	needRT := NeedRT(rt)
 	if needRT {
-		rt.TraceCallReturn(err != nil, err == errExecutionReverted, len(ret)==0)
+		rt.TraceCallReturn(err != nil, err == errExecutionReverted, len(ret) == 0)
 	}
 
 	if err != nil {
@@ -969,6 +969,12 @@ func makeLog(size int) executionFunc {
 		interpreter.intPool.put(mStart, mSize)
 		return nil, nil
 	}
+}
+
+func opPush0(pc *uint64, interpreter *EVMInterpreter, contract *Contract, memory *Memory, stack *Stack) ([]byte, error) {
+	integer := interpreter.intPool.get()
+	stack.push(integer.SetUint64(0))
+	return nil, nil
 }
 
 // opPush1 is a specialized version of pushN

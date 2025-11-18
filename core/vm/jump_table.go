@@ -613,6 +613,13 @@ func newFrontierInstructionSet() JumpTable {
 			maxStack:    maxStack(0, 0),
 			valid:       true,
 		},
+		PUSH0: {
+			execute:     opPush0,
+			constantGas: GasFastestStep,
+			minStack:    minStack(0, 1),
+			maxStack:    maxStack(0, 1),
+			valid:       true,
+		},
 		PUSH1: {
 			execute:     opPush1,
 			constantGas: GasFastestStep,
