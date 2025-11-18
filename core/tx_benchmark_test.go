@@ -531,10 +531,20 @@ type benchmarkFixture struct {
 	header   *types.Header
 }
 
+// newBenchmarkFixture creates a fixture for Uniswap swap transactions.
+// This is kept for backward compatibility and calls the generic factory.
 func newBenchmarkFixture(t *testing.T) *benchmarkFixture {
+	return newBenchmarkFixtureFromFile(t, "uniswap-t100-c20.json")
+}
+
+// newBenchmarkFixtureFromFile creates a benchmark fixture from a JSON test file.
+// It automatically detects the transaction type and handles it appropriately:
+// - Uniswap swaps (0x38ed1739): requires swap path decoding and allowance injection
+// - ERC20 transfers (0xa9059cbb): simple transfer, no special handling needed
+func newBenchmarkFixtureFromFile(t *testing.T, filename string) *benchmarkFixture {
 	t.Helper()
 
-	jsonTest, err := loadJSONTest("uniswap-t100-c20.json")
+	jsonTest, err := loadJSONTest(filename)
 	if err != nil {
 		t.Fatalf("failed to load JSON test: %v", err)
 	}
@@ -546,12 +556,26 @@ func newBenchmarkFixture(t *testing.T) *benchmarkFixture {
 	if err != nil {
 		t.Fatalf("failed to create transaction: %v", err)
 	}
-	path, err := decodeSwapPath(tx.Data())
-	if err != nil {
-		t.Fatalf("failed to decode swap path: %v", err)
+
+	// Detect transaction type by function selector (first 4 bytes of data)
+	data := tx.Data()
+	if len(data) >= 4 {
+		selector := string(data[:4])
+
+		// 0x38ed1739 = swapExactTokensForTokens (Uniswap V2 Router)
+		// Requires swap path decoding and helper allowance injection
+		if selector == "\x38\xed\x17\x39" {
+			path, err := decodeSwapPath(data)
+			if err != nil {
+				t.Fatalf("failed to decode swap path: %v", err)
+			}
+			sender := crypto.PubkeyToAddress(privateKey.PublicKey)
+			injectHelperAllowances(jsonTest, sender, path)
+		}
+		// 0xa9059cbb = transfer (ERC20)
+		// No special handling needed - direct transfer from sender
+		// Other function selectors will be handled as-is
 	}
-	sender := crypto.PubkeyToAddress(privateKey.PublicKey)
-	injectHelperAllowances(jsonTest, sender, path)
 
 	bc, err := setupTestEnvFromJSON(jsonTest)
 	if err != nil {
